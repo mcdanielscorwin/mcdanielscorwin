@@ -648,6 +648,138 @@ export default function VeteranSupportHub() {
                 </CardContent>
               </Card>
 
+              {/* Local Crisis Resources Search */}
+              <Card className="bg-slate-800 border-slate-700">
+                <CardHeader>
+                  <CardTitle className="text-white flex items-center gap-2">
+                    <Search className="h-6 w-6 text-blue-400" />
+                    Local Crisis Resources
+                  </CardTitle>
+                  <CardDescription className="text-slate-400">
+                    Find mental health support and crisis centers in your area (Non-VA)
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                      <Label className="text-slate-300">City</Label>
+                      <Input
+                        placeholder="Baltimore, Charleston..."
+                        value={searchFilters.q}
+                        onChange={(e) => setSearchFilters({ ...searchFilters, q: e.target.value })}
+                        className="bg-slate-700 border-slate-600 text-white"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-slate-300">State</Label>
+                      <Input
+                        placeholder="WV, MD, VA"
+                        value={searchFilters.state}
+                        onChange={(e) => setSearchFilters({ ...searchFilters, state: e.target.value })}
+                        className="bg-slate-700 border-slate-600 text-white"
+                        maxLength={2}
+                      />
+                    </div>
+                    <div className="flex items-end">
+                      <Button 
+                        onClick={() => {
+                          setSearchFilters({ ...searchFilters, category: 'mental_health' });
+                          handleSearch();
+                        }}
+                        className="w-full bg-blue-600 hover:bg-blue-700"
+                      >
+                        <Search className="h-4 w-4 mr-2" />
+                        Search Crisis Resources
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Crisis Resources Results */}
+                  <div className="space-y-3">
+                    {resources.filter(r => r.category === 'mental_health').length > 0 ? (
+                      resources.filter(r => r.category === 'mental_health').map((resource) => (
+                        <Card key={resource.id} className="bg-slate-700 border-slate-600">
+                          <CardContent className="pt-4">
+                            <div className="flex items-start justify-between mb-2">
+                              <div>
+                                <h4 className="text-white font-semibold">{resource.name}</h4>
+                                <p className="text-slate-300 text-sm mt-1">{resource.description}</p>
+                              </div>
+                              <Badge className="bg-blue-600">Crisis Support</Badge>
+                            </div>
+                            <div className="grid md:grid-cols-2 gap-2 mt-3 text-sm text-slate-300">
+                              <div className="flex items-center gap-2">
+                                <MapPin className="h-4 w-4 text-blue-400" />
+                                <span>{resource.city}, {resource.state}</span>
+                              </div>
+                              {resource.phone && (
+                                <div className="flex items-center gap-2">
+                                  <Phone className="h-4 w-4 text-green-400" />
+                                  <a href={`tel:${resource.phone}`} className="hover:text-amber-400 font-semibold">
+                                    {resource.phone}
+                                  </a>
+                                </div>
+                              )}
+                              {resource.website && (
+                                <div className="flex items-center gap-2">
+                                  <Globe className="h-4 w-4 text-purple-400" />
+                                  <a href={resource.website} target="_blank" rel="noopener noreferrer" className="hover:text-amber-400">
+                                    Visit Website
+                                  </a>
+                                </div>
+                              )}
+                              <div className="flex items-center gap-2">
+                                <CheckCircle className="h-4 w-4 text-amber-400" />
+                                <span className="text-xs">{resource.cost_type.replace('_', ' ')}</span>
+                              </div>
+                            </div>
+                            <div className="mt-3 pt-3 border-t border-slate-600">
+                              <p className="text-xs text-slate-400">
+                                <strong className="text-slate-300">Eligibility:</strong> {resource.eligibility}
+                              </p>
+                            </div>
+                            {user?.role === 'veteran' && (
+                              <div className="mt-3 flex gap-2">
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  className="border-slate-600 text-slate-300 hover:bg-slate-600"
+                                  onClick={() => {
+                                    if (resource.phone) {
+                                      window.location.href = `tel:${resource.phone}`;
+                                    }
+                                  }}
+                                >
+                                  <Phone className="h-3 w-3 mr-1" />
+                                  Call Now
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  className="bg-amber-600 hover:bg-amber-700"
+                                  onClick={() => {
+                                    const shareText = `Crisis Resource: ${resource.name}\n${resource.description}\n📞 ${resource.phone}\n🌐 ${resource.website}`;
+                                    navigator.clipboard.writeText(shareText);
+                                    alert('Resource details copied! You can share this with your buddy or save for later.');
+                                  }}
+                                >
+                                  Copy & Share
+                                </Button>
+                              </div>
+                            )}
+                          </CardContent>
+                        </Card>
+                      ))
+                    ) : (
+                      <div className="text-center py-8 text-slate-400">
+                        <AlertCircle className="h-10 w-10 mx-auto mb-3 opacity-50" />
+                        <p>Enter a city and state above to find local crisis resources</p>
+                        <p className="text-sm mt-2">Buddies can search and share these with veterans they support</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
               <Card className="bg-slate-800 border-slate-700">
                 <CardHeader>
                   <CardTitle className="text-white flex items-center gap-2">
