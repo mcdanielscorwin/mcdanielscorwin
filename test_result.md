@@ -107,15 +107,18 @@ user_problem_statement: "Test the Veteran Support Hub backend APIs - database in
 backend:
   - task: "Database Initialization API"
     implemented: true
-    working: "NA"
+    working: true
     file: "app/api/[[...path]]/route.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "testing"
         comment: "GET /api/init-db endpoint implemented - needs testing to verify database seeding with 20 resources"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Database initialized successfully with 20 non-VA resources across WV, MD, VA states"
 
   - task: "Auth Signup API"
     implemented: true
