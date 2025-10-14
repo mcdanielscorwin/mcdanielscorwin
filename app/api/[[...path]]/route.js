@@ -208,6 +208,41 @@ export async function GET(request) {
     }
   }
 
+  // GET /api/expand-db - Add more resources from additional states
+  if (pathname === '/api/expand-db') {
+    try {
+      const { additionalResources } = await import('@/lib/additional-seed-data');
+      const resourcesCollection = db.collection('resources');
+      
+      // Add IDs and timestamps to additional resources
+      const resourcesWithIds = additionalResources.map(r => ({
+        ...r,
+        id: uuidv4(),
+        verified_by: 'system',
+        verified_at: new Date(),
+        created_at: new Date(),
+        updated_at: new Date()
+      }));
+
+      await resourcesCollection.insertMany(resourcesWithIds);
+      
+      const totalCount = await resourcesCollection.countDocuments();
+
+      return NextResponse.json({
+        success: true,
+        message: 'Database expanded with nationwide resources',
+        added: resourcesWithIds.length,
+        totalCount
+      });
+    } catch (error) {
+      console.error('Expand error:', error);
+      return NextResponse.json(
+        { success: false, error: 'Failed to expand database' },
+        { status: 500 }
+      );
+    }
+  }
+
   // GET /api/auth/me - Get current user
   if (pathname === '/api/auth/me') {
     const user = await authenticate(request);
