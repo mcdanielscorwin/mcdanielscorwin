@@ -652,18 +652,48 @@ export default function VeteranSupportHub() {
                 <CardHeader>
                   <CardTitle className="text-white flex items-center gap-2">
                     <Users className="h-6 w-6 text-amber-500" />
-                    Buddy System
+                    Buddy System - Volunteer to Help Fellow Veterans
                   </CardTitle>
-                  <CardDescription className="text-slate-400">Connect with fellow veterans for weekly check-ins</CardDescription>
+                  <CardDescription className="text-slate-400">Be the support another veteran needs</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-slate-300 mb-4">
-                    Our Buddy System pairs you with another veteran for mutual support, accountability, and friendship. 
-                    Weekly check-ins help build connection and provide a safety net.
-                  </p>
-                  <Button className="bg-amber-600 hover:bg-amber-700">
-                    Request a Buddy
-                  </Button>
+                  <div className="space-y-4">
+                    <div className="bg-slate-900 p-4 rounded-lg border border-amber-600">
+                      <h4 className="text-amber-400 font-semibold mb-2 flex items-center gap-2">
+                        <Heart className="h-5 w-5" />
+                        Become a Buddy Volunteer
+                      </h4>
+                      <p className="text-slate-300 text-sm mb-3">
+                        Sign up to provide weekly check-ins, encouragement, and peer support to a fellow veteran. 
+                        Your experience can make a real difference. Commitment: 15-30 minutes per week.
+                      </p>
+                      <div className="grid md:grid-cols-2 gap-2 mb-3 text-sm text-slate-400">
+                        <div>✓ Confidential conversations</div>
+                        <div>✓ Flexible scheduling</div>
+                        <div>✓ Training provided</div>
+                        <div>✓ Ongoing support</div>
+                      </div>
+                      <Button className="w-full bg-amber-600 hover:bg-amber-700">
+                        Sign Up to Be a Buddy
+                      </Button>
+                    </div>
+                    
+                    <div className="bg-slate-900 p-4 rounded-lg">
+                      <h4 className="text-slate-300 font-semibold mb-2">Need Support?</h4>
+                      <p className="text-slate-400 text-sm mb-3">
+                        Once you're ready, you can also request to be paired with another veteran buddy for mutual support and accountability.
+                      </p>
+                      <Button variant="outline" className="w-full border-slate-600 text-slate-300 hover:bg-slate-700">
+                        Request a Buddy Match
+                      </Button>
+                    </div>
+                    
+                    <div className="text-center pt-2">
+                      <p className="text-slate-500 text-sm">
+                        <strong className="text-amber-500">Currently needed:</strong> More volunteer buddies to support our veteran community
+                      </p>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
 
