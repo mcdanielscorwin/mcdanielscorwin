@@ -194,10 +194,10 @@ export default function VeteranSupportHub() {
               Real help for veterans. No VA bureaucracy. Just fast, reliable access to housing, food, legal aid, mental health support, and job opportunities.
             </p>
             <div className="flex gap-4 justify-center">
-              <Button size="lg" className="bg-amber-600 hover:bg-amber-700 text-white" onClick={() => setCurrentPage('signup')}>
+              <Button size="lg" className="bg-amber-600 hover:bg-amber-700 text-white font-semibold" onClick={() => setCurrentPage('signup')}>
                 Get Started Free
               </Button>
-              <Button size="lg" variant="outline" className="border-slate-500 text-white hover:bg-slate-800" onClick={() => setCurrentPage('login')}>
+              <Button size="lg" className="bg-slate-700 hover:bg-slate-600 text-white font-semibold border-2 border-amber-500" onClick={() => setCurrentPage('login')}>
                 Sign In
               </Button>
             </div>
