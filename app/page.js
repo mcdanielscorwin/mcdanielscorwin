@@ -694,8 +694,8 @@ export default function VeteranSupportHub() {
                       <Label className="text-slate-300">City</Label>
                       <Input
                         placeholder="Baltimore, Charleston..."
-                        value={searchFilters.q}
-                        onChange={(e) => setSearchFilters({ ...searchFilters, q: e.target.value })}
+                        value={crisisFilters.city}
+                        onChange={(e) => setCrisisFilters({ ...crisisFilters, city: e.target.value })}
                         className="bg-slate-700 border-slate-600 text-white"
                       />
                     </div>
@@ -703,30 +703,28 @@ export default function VeteranSupportHub() {
                       <Label className="text-slate-300">State</Label>
                       <Input
                         placeholder="WV, MD, VA"
-                        value={searchFilters.state}
-                        onChange={(e) => setSearchFilters({ ...searchFilters, state: e.target.value })}
+                        value={crisisFilters.state}
+                        onChange={(e) => setCrisisFilters({ ...crisisFilters, state: e.target.value })}
                         className="bg-slate-700 border-slate-600 text-white"
                         maxLength={2}
                       />
                     </div>
                     <div className="flex items-end">
                       <Button 
-                        onClick={() => {
-                          setSearchFilters({ ...searchFilters, category: 'mental_health' });
-                          handleSearch();
-                        }}
+                        onClick={handleCrisisSearch}
+                        disabled={crisisSearchLoading}
                         className="w-full bg-blue-600 hover:bg-blue-700"
                       >
                         <Search className="h-4 w-4 mr-2" />
-                        Search Crisis Resources
+                        {crisisSearchLoading ? 'Searching...' : 'Search Crisis Resources'}
                       </Button>
                     </div>
                   </div>
 
                   {/* Crisis Resources Results */}
                   <div className="space-y-3">
-                    {resources.filter(r => r.category === 'mental_health').length > 0 ? (
-                      resources.filter(r => r.category === 'mental_health').map((resource) => (
+                    {crisisResources.length > 0 ? (
+                      crisisResources.map((resource) => (
                         <Card key={resource.id} className="bg-slate-700 border-slate-600">
                           <CardContent className="pt-4">
                             <div className="flex items-start justify-between mb-2">
