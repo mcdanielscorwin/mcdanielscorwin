@@ -480,16 +480,15 @@ export async function POST(request) {
         });
       }
 
-      // Search database
+      // Search database - prioritize state over ZIP for broader results
       let query = { is_va_affiliated: false };
       
       if (searchParams.state) {
         query.state = searchParams.state.toUpperCase();
       }
       
-      if (searchParams.zip) {
-        query.zip = { $regex: `^${searchParams.zip.substring(0, 3)}` };
-      }
+      // Note: ZIP filter is intentionally not used in chat to get broader results
+      // Users can use the Resource Finder tab for precise ZIP-based distance searches
       
       if (searchParams.category && searchParams.category !== 'all') {
         query.category = searchParams.category;
