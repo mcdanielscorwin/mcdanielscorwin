@@ -1,0 +1,697 @@
+import { NextResponse } from 'next/server';
+import clientPromise from '@/lib/mongodb';
+import { v4 as uuidv4 } from 'uuid';
+import { hashPassword, comparePassword, generateToken, verifyToken, extractToken } from '@/lib/auth';
+import { seedResources } from '@/lib/seed-data';
+import openaiClient from '@/lib/openai-client';
+
+const DB_NAME = process.env.DB_NAME || 'vsh_database';
+
+// Helper: Get database
+async function getDb() {
+  const client = await clientPromise;
+  return client.db(DB_NAME);
+}
+
+// Helper: Calculate distance using Haversine formula
+function calculateDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371; // Earth's radius in km
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+// Helper: Authenticate request
+async function authenticate(request) {
+  const token = extractToken(request);
+  if (!token) {
+    return null;
+  }
+  return verifyToken(token);
+}
+
+// GET /api/ - Health check
+export async function GET(request) {
+  const { pathname } = new URL(request.url);
+  
+  // Root health check
+  if (pathname === '/api/' || pathname === '/api') {
+    return NextResponse.json({ 
+      message: 'VSH API is running',
+      version: '1.0.0'
+    });
+  }
+
+  const db = await getDb();
+
+  // GET /api/resources/search
+  if (pathname === '/api/resources/search') {
+    const { searchParams } = new URL(request.url);
+    const q = searchParams.get('q') || '';
+    const state = searchParams.get('state') || '';
+    const zip = searchParams.get('zip') || '';
+    const category = searchParams.get('category') || '';
+    const radiusKm = parseInt(searchParams.get('radius_km') || '80');
+    const limit = parseInt(searchParams.get('limit') || '20');
+
+    try {
+      // Build query
+      let query = { is_va_affiliated: false };
+      
+      if (state) {
+        query.state = state.toUpperCase();
+      }
+      
+      if (zip) {
+        // Match exact or similar ZIP codes
+        query.zip = { $regex: `^${zip.substring(0, 3)}` };
+      }
+      
+      if (category && category !== 'all') {
+        query.category = category;
+      }
+      
+      // Keyword search
+      if (q) {
+        query.$or = [
+          { name: { $regex: q, $options: 'i' } },
+          { description: { $regex: q, $options: 'i' } },
+          { tags: { $regex: q, $options: 'i' } },
+          { eligibility: { $regex: q, $options: 'i' } }
+        ];
+      }
+
+      let resources = await db.collection('resources')
+        .find(query)
+        .limit(limit * 2) // Get more for distance filtering
+        .toArray();
+
+      // If ZIP provided, calculate distances and sort
+      if (zip && resources.length > 0) {
+        // Find a resource with this ZIP to get coordinates
+        const referenceResource = resources.find(r => r.zip === zip) || resources[0];
+        
+        if (referenceResource && referenceResource.latitude && referenceResource.longitude) {
+          resources = resources.map(r => {
+            if (r.latitude && r.longitude) {
+              const distance = calculateDistance(
+                referenceResource.latitude,
+                referenceResource.longitude,
+                r.latitude,
+                r.longitude
+              );
+              return { ...r, distance };
+            }
+            return { ...r, distance: 9999 };
+          });
+          
+          // Filter by radius and sort by distance
+          resources = resources
+            .filter(r => r.distance <= radiusKm)
+            .sort((a, b) => a.distance - b.distance)
+            .slice(0, limit);
+        }
+      } else {
+        resources = resources.slice(0, limit);
+      }
+
+      return NextResponse.json({
+        success: true,
+        count: resources.length,
+        data: resources
+      });
+    } catch (error) {
+      console.error('Search error:', error);
+      return NextResponse.json(
+        { success: false, error: 'Search failed' },
+        { status: 500 }
+      );
+    }
+  }
+
+  // GET /api/resources/:id
+  if (pathname.startsWith('/api/resources/') && pathname.split('/').length === 4) {
+    const id = pathname.split('/')[3];
+    
+    try {
+      const resource = await db.collection('resources').findOne({ id });
+      
+      if (!resource) {
+        return NextResponse.json(
+          { success: false, error: 'Resource not found' },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        data: resource
+      });
+    } catch (error) {
+      return NextResponse.json(
+        { success: false, error: 'Failed to fetch resource' },
+        { status: 500 }
+      );
+    }
+  }
+
+  // GET /api/init-db - Initialize database with seed data
+  if (pathname === '/api/init-db') {
+    try {
+      const resourcesCollection = db.collection('resources');
+      
+      // Check if already initialized
+      const count = await resourcesCollection.countDocuments();
+      if (count > 0) {
+        return NextResponse.json({
+          success: true,
+          message: 'Database already initialized',
+          count
+        });
+      }
+
+      // Add IDs and timestamps to seed data
+      const resourcesWithIds = seedResources.map(r => ({
+        ...r,
+        id: uuidv4(),
+        verified_by: 'system',
+        verified_at: new Date(),
+        created_at: new Date(),
+        updated_at: new Date()
+      }));
+
+      await resourcesCollection.insertMany(resourcesWithIds);
+      
+      // Create indexes
+      await resourcesCollection.createIndex({ state: 1, category: 1 });
+      await resourcesCollection.createIndex({ zip: 1 });
+      await resourcesCollection.createIndex({ tags: 1 });
+      await resourcesCollection.createIndex({ name: 'text', description: 'text' });
+
+      return NextResponse.json({
+        success: true,
+        message: 'Database initialized successfully',
+        count: resourcesWithIds.length
+      });
+    } catch (error) {
+      console.error('Init error:', error);
+      return NextResponse.json(
+        { success: false, error: 'Failed to initialize database' },
+        { status: 500 }
+      );
+    }
+  }
+
+  // GET /api/auth/me - Get current user
+  if (pathname === '/api/auth/me') {
+    const user = await authenticate(request);
+    
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: 'Not authenticated' },
+        { status: 401 }
+      );
+    }
+
+    try {
+      const dbUser = await db.collection('users').findOne({ id: user.userId });
+      
+      if (!dbUser) {
+        return NextResponse.json(
+          { success: false, error: 'User not found' },
+          { status: 404 }
+        );
+      }
+
+      // Remove password from response
+      const { password, ...userWithoutPassword } = dbUser;
+      
+      return NextResponse.json({
+        success: true,
+        data: userWithoutPassword
+      });
+    } catch (error) {
+      return NextResponse.json(
+        { success: false, error: 'Failed to fetch user' },
+        { status: 500 }
+      );
+    }
+  }
+
+  return NextResponse.json(
+    { error: 'Not found' },
+    { status: 404 }
+  );
+}
+
+// POST routes
+export async function POST(request) {
+  const { pathname } = new URL(request.url);
+  const db = await getDb();
+
+  // POST /api/auth/signup
+  if (pathname === '/api/auth/signup') {
+    try {
+      const body = await request.json();
+      const { email, password, name, role = 'veteran' } = body;
+
+      if (!email || !password || !name) {
+        return NextResponse.json(
+          { success: false, error: 'Email, password, and name are required' },
+          { status: 400 }
+        );
+      }
+
+      // Check if user exists
+      const existingUser = await db.collection('users').findOne({ email });
+      if (existingUser) {
+        return NextResponse.json(
+          { success: false, error: 'Email already registered' },
+          { status: 400 }
+        );
+      }
+
+      // Create user
+      const hashedPassword = await hashPassword(password);
+      const userId = uuidv4();
+      
+      const newUser = {
+        id: userId,
+        email,
+        password: hashedPassword,
+        name,
+        role,
+        created_at: new Date(),
+        updated_at: new Date()
+      };
+
+      await db.collection('users').insertOne(newUser);
+
+      // Generate token
+      const token = generateToken(userId, email, role);
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          token,
+          user: {
+            id: userId,
+            email,
+            name,
+            role
+          }
+        }
+      });
+    } catch (error) {
+      console.error('Signup error:', error);
+      return NextResponse.json(
+        { success: false, error: 'Signup failed' },
+        { status: 500 }
+      );
+    }
+  }
+
+  // POST /api/auth/login
+  if (pathname === '/api/auth/login') {
+    try {
+      const body = await request.json();
+      const { email, password } = body;
+
+      if (!email || !password) {
+        return NextResponse.json(
+          { success: false, error: 'Email and password are required' },
+          { status: 400 }
+        );
+      }
+
+      // Find user
+      const user = await db.collection('users').findOne({ email });
+      if (!user) {
+        return NextResponse.json(
+          { success: false, error: 'Invalid credentials' },
+          { status: 401 }
+        );
+      }
+
+      // Verify password
+      const isValid = await comparePassword(password, user.password);
+      if (!isValid) {
+        return NextResponse.json(
+          { success: false, error: 'Invalid credentials' },
+          { status: 401 }
+        );
+      }
+
+      // Generate token
+      const token = generateToken(user.id, user.email, user.role);
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          token,
+          user: {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            role: user.role
+          }
+        }
+      });
+    } catch (error) {
+      console.error('Login error:', error);
+      return NextResponse.json(
+        { success: false, error: 'Login failed' },
+        { status: 500 }
+      );
+    }
+  }
+
+  // POST /api/chat - AI Navigator
+  if (pathname === '/api/chat') {
+    try {
+      const body = await request.json();
+      const { message, conversationHistory = [] } = body;
+
+      if (!message) {
+        return NextResponse.json(
+          { success: false, error: 'Message is required' },
+          { status: 400 }
+        );
+      }
+
+      // Check for crisis keywords
+      const crisisKeywords = ['suicide', 'kill myself', 'end my life', 'want to die', 'self-harm', 'hurt myself'];
+      const isCrisis = crisisKeywords.some(keyword => message.toLowerCase().includes(keyword));
+
+      if (isCrisis) {
+        return NextResponse.json({
+          success: true,
+          data: {
+            message: "🚨 **CRISIS SUPPORT NEEDED** 🚨\n\nI'm concerned about your safety. Please reach out for immediate help:\n\n**988 Veterans Crisis Line**\n- Call: 988 (Press 1)\n- Text: 838255\n- Chat: veteranscrisisline.net/chat\n- **Available 24/7** - Confidential support from caring professionals who understand veterans.\n\nYou are not alone. These counselors are standing by right now to help you.\n\n---\n*Veteran Support Hub is not affiliated with the U.S. Department of Veterans Affairs. Information provided is for guidance only.*",
+            isCrisis: true,
+            resources: []
+          }
+        });
+      }
+
+      // Extract search parameters from message using AI
+      const systemPrompt = `You are an AI assistant for the Veteran Support Hub. Your job is to help veterans find non-VA resources.
+
+Extract search parameters from the user's message:
+- state: 2-letter state code (e.g., WV, MD, VA)
+- zip: ZIP code if mentioned
+- category: one of [housing, food, legal, mental_health, jobs, education, grants, utilities, transportation, other]
+- keywords: important search terms
+
+If the user hasn't provided a state or ZIP, ask for it before searching.
+
+Return ONLY a JSON object with these fields: {state, zip, category, keywords, needsMoreInfo, followUpQuestion}
+
+User message: "${message}"`;
+
+      const aiResponse = await openaiClient.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: message }
+        ],
+        temperature: 0.3
+      });
+
+      let searchParams;
+      try {
+        const aiContent = aiResponse.choices[0].message.content.trim();
+        // Extract JSON from response (in case AI adds explanation)
+        const jsonMatch = aiContent.match(/\{[\s\S]*\}/);
+        searchParams = JSON.parse(jsonMatch ? jsonMatch[0] : aiContent);
+      } catch (e) {
+        searchParams = { keywords: message, needsMoreInfo: true };
+      }
+
+      // If we need more info, ask follow-up
+      if (searchParams.needsMoreInfo) {
+        const followUp = searchParams.followUpQuestion || 
+          "To help you find the best resources, could you please share:\n- What state or ZIP code are you in?\n- What type of assistance do you need? (housing, food, legal, mental health, jobs, etc.)";
+        
+        return NextResponse.json({
+          success: true,
+          data: {
+            message: followUp + "\n\n---\n*Veteran Support Hub is not affiliated with the U.S. Department of Veterans Affairs. Information provided is for guidance only.*",
+            needsMoreInfo: true,
+            resources: []
+          }
+        });
+      }
+
+      // Search database
+      let query = { is_va_affiliated: false };
+      
+      if (searchParams.state) {
+        query.state = searchParams.state.toUpperCase();
+      }
+      
+      if (searchParams.zip) {
+        query.zip = { $regex: `^${searchParams.zip.substring(0, 3)}` };
+      }
+      
+      if (searchParams.category && searchParams.category !== 'all') {
+        query.category = searchParams.category;
+      }
+      
+      if (searchParams.keywords) {
+        query.$or = [
+          { name: { $regex: searchParams.keywords, $options: 'i' } },
+          { description: { $regex: searchParams.keywords, $options: 'i' } },
+          { tags: { $regex: searchParams.keywords, $options: 'i' } },
+          { eligibility: { $regex: searchParams.keywords, $options: 'i' } }
+        ];
+      }
+
+      const resources = await db.collection('resources')
+        .find(query)
+        .limit(10)
+        .toArray();
+
+      // Log query for analytics
+      await db.collection('user_queries').insertOne({
+        id: uuidv4(),
+        raw_query: message,
+        normalized_state: searchParams.state || null,
+        normalized_zip: searchParams.zip || null,
+        normalized_category: searchParams.category || null,
+        results_count: resources.length,
+        created_at: new Date()
+      });
+
+      // Generate AI response with results
+      let responseMessage = '';
+      
+      if (resources.length === 0) {
+        responseMessage = `I couldn't find any resources matching your criteria${searchParams.state ? ` in ${searchParams.state}` : ''}. \n\nTry:\n- Expanding your search to nearby states\n- Changing the category or broadening your keywords\n- Calling 211 for local assistance referrals`;
+      } else {
+        const categoryName = searchParams.category ? searchParams.category.replace('_', ' ') : 'assistance';
+        responseMessage = `I found **${resources.length}** non-VA ${categoryName} resource${resources.length > 1 ? 's' : ''} for you:\n\n`;
+        
+        resources.forEach((r, idx) => {
+          responseMessage += `**${idx + 1}. ${r.name}**\n`;
+          responseMessage += `${r.description}\n`;
+          responseMessage += `📍 ${r.city}, ${r.state} ${r.zip}\n`;
+          responseMessage += `📞 ${r.phone || 'N/A'}\n`;
+          responseMessage += `🌐 ${r.website || 'N/A'}\n`;
+          responseMessage += `✅ ${r.eligibility}\n`;
+          if (r.distance) {
+            responseMessage += `📏 ${r.distance.toFixed(1)} km away\n`;
+          }
+          responseMessage += `\n`;
+        });
+      }
+
+      responseMessage += '\n---\n*Veteran Support Hub is **not affiliated** with the U.S. Department of Veterans Affairs. Information provided is for guidance only.*';
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          message: responseMessage,
+          resources,
+          searchParams
+        }
+      });
+    } catch (error) {
+      console.error('Chat error:', error);
+      return NextResponse.json(
+        { success: false, error: 'Chat failed: ' + error.message },
+        { status: 500 }
+      );
+    }
+  }
+
+  // POST /api/resources - Create resource (admin only)
+  if (pathname === '/api/resources') {
+    const user = await authenticate(request);
+    
+    if (!user || user.role !== 'admin') {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized' },
+        { status: 403 }
+      );
+    }
+
+    try {
+      const body = await request.json();
+      
+      const newResource = {
+        id: uuidv4(),
+        ...body,
+        verified_by: user.email,
+        verified_at: new Date(),
+        created_at: new Date(),
+        updated_at: new Date()
+      };
+
+      await db.collection('resources').insertOne(newResource);
+
+      return NextResponse.json({
+        success: true,
+        data: newResource
+      });
+    } catch (error) {
+      return NextResponse.json(
+        { success: false, error: 'Failed to create resource' },
+        { status: 500 }
+      );
+    }
+  }
+
+  // POST /api/queries/log
+  if (pathname === '/api/queries/log') {
+    try {
+      const body = await request.json();
+      
+      const newQuery = {
+        id: uuidv4(),
+        ...body,
+        created_at: new Date()
+      };
+
+      await db.collection('user_queries').insertOne(newQuery);
+
+      return NextResponse.json({
+        success: true,
+        data: newQuery
+      });
+    } catch (error) {
+      return NextResponse.json(
+        { success: false, error: 'Failed to log query' },
+        { status: 500 }
+      );
+    }
+  }
+
+  return NextResponse.json(
+    { error: 'Not found' },
+    { status: 404 }
+  );
+}
+
+// PUT /api/resources/:id - Update resource (admin only)
+export async function PUT(request) {
+  const { pathname } = new URL(request.url);
+  
+  if (pathname.startsWith('/api/resources/')) {
+    const user = await authenticate(request);
+    
+    if (!user || user.role !== 'admin') {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized' },
+        { status: 403 }
+      );
+    }
+
+    const id = pathname.split('/')[3];
+    const db = await getDb();
+
+    try {
+      const body = await request.json();
+      const { _id, id: resourceId, created_at, ...updateData } = body;
+      
+      updateData.updated_at = new Date();
+
+      const result = await db.collection('resources').updateOne(
+        { id },
+        { $set: updateData }
+      );
+
+      if (result.matchedCount === 0) {
+        return NextResponse.json(
+          { success: false, error: 'Resource not found' },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: 'Resource updated successfully'
+      });
+    } catch (error) {
+      return NextResponse.json(
+        { success: false, error: 'Failed to update resource' },
+        { status: 500 }
+      );
+    }
+  }
+
+  return NextResponse.json(
+    { error: 'Not found' },
+    { status: 404 }
+  );
+}
+
+// DELETE /api/resources/:id - Delete resource (admin only)
+export async function DELETE(request) {
+  const { pathname } = new URL(request.url);
+  
+  if (pathname.startsWith('/api/resources/')) {
+    const user = await authenticate(request);
+    
+    if (!user || user.role !== 'admin') {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized' },
+        { status: 403 }
+      );
+    }
+
+    const id = pathname.split('/')[3];
+    const db = await getDb();
+
+    try {
+      const result = await db.collection('resources').deleteOne({ id });
+
+      if (result.deletedCount === 0) {
+        return NextResponse.json(
+          { success: false, error: 'Resource not found' },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: 'Resource deleted successfully'
+      });
+    } catch (error) {
+      return NextResponse.json(
+        { success: false, error: 'Failed to delete resource' },
+        { status: 500 }
+      );
+    }
+  }
+
+  return NextResponse.json(
+    { error: 'Not found' },
+    { status: 404 }
+  );
+}
