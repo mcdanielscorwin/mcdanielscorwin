@@ -152,6 +152,27 @@ export default function VeteranSupportHub() {
     }
   };
 
+  const handleCrisisSearch = async () => {
+    setCrisisSearchLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (crisisFilters.city) params.append('q', crisisFilters.city);
+      if (crisisFilters.state) params.append('state', crisisFilters.state);
+      params.append('category', 'mental_health');
+
+      const response = await fetch(`/api/resources/search?${params.toString()}`);
+      const data = await response.json();
+
+      if (data.success) {
+        setCrisisResources(data.data);
+      }
+    } catch (err) {
+      console.error('Crisis search failed:', err);
+    } finally {
+      setCrisisSearchLoading(false);
+    }
+  };
+
   const handleChatSend = async () => {
     if (!chatInput.trim()) return;
 
