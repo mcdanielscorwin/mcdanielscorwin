@@ -160,11 +160,14 @@ export default function VeteranSupportHub() {
       if (crisisFilters.state) params.append('state', crisisFilters.state);
       params.append('category', 'mental_health');
 
+      console.log('Crisis search params:', params.toString());
       const response = await fetch(`/api/resources/search?${params.toString()}`);
       const data = await response.json();
+      console.log('Crisis search results:', data);
 
       if (data.success) {
         setCrisisResources(data.data);
+        console.log('Crisis resources set:', data.data.length, 'items');
       }
     } catch (err) {
       console.error('Crisis search failed:', err);
