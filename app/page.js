@@ -139,11 +139,14 @@ export default function VeteranSupportHub() {
       if (searchFilters.zip) params.append('zip', searchFilters.zip);
       if (searchFilters.category !== 'all') params.append('category', searchFilters.category);
 
+      console.log('Resource search params:', params.toString());
       const response = await fetch(`/api/resources/search?${params.toString()}`);
       const data = await response.json();
+      console.log('Resource search results:', data);
 
       if (data.success) {
         setResources(data.data);
+        console.log('Resources set:', data.data.length, 'items');
       }
     } catch (err) {
       console.error('Search failed:', err);
