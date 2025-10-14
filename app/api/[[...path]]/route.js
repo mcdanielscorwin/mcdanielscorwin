@@ -76,11 +76,12 @@ export async function GET(request) {
         query.category = category;
       }
       
-      // Keyword search
+      // Keyword search - include city field for location-based searches
       if (q) {
         query.$or = [
           { name: { $regex: q, $options: 'i' } },
           { description: { $regex: q, $options: 'i' } },
+          { city: { $regex: q, $options: 'i' } },
           { tags: { $regex: q, $options: 'i' } },
           { eligibility: { $regex: q, $options: 'i' } }
         ];
