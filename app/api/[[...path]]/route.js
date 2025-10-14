@@ -495,7 +495,9 @@ export async function POST(request) {
         query.category = searchParams.category;
       }
       
-      if (searchParams.keywords) {
+      // Keywords are optional - only add if we have them and no category
+      // If we have category, that's enough for a good search
+      if (searchParams.keywords && !searchParams.category) {
         query.$or = [
           { name: { $regex: searchParams.keywords, $options: 'i' } },
           { description: { $regex: searchParams.keywords, $options: 'i' } },
