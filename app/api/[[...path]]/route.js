@@ -399,38 +399,70 @@ export async function POST(request) {
         });
       }
 
-      // Extract search parameters from message using AI
-      const systemPrompt = `You are an AI assistant for the Veteran Support Hub. Your job is to help veterans find non-VA resources.
+      // Intelligent keyword-based parameter extraction (fallback from AI)
+      let searchParams = {
+        state: null,
+        zip: null,
+        category: null,
+        keywords: null,
+        needsMoreInfo: false,
+        followUpQuestion: null
+      };
 
-Extract search parameters from the user's message:
-- state: 2-letter state code (e.g., WV, MD, VA)
-- zip: ZIP code if mentioned
-- category: one of [housing, food, legal, mental_health, jobs, education, grants, utilities, transportation, other]
-- keywords: important search terms
+      const msgLower = message.toLowerCase();
 
-If the user hasn't provided a state or ZIP, ask for it before searching.
+      // Extract state (2-letter codes)
+      const stateMatch = message.match(/\b([A-Z]{2})\b/);
+      if (stateMatch) {
+        searchParams.state = stateMatch[1];
+      } else {
+        // Check for state names
+        const stateNames = {
+          'west virginia': 'WV', 'maryland': 'MD', 'virginia': 'VA',
+          'baltimore': 'MD', 'morgantown': 'WV', 'charleston': 'WV',
+          'richmond': 'VA', 'alexandria': 'VA', 'annapolis': 'MD'
+        };
+        for (const [name, code] of Object.entries(stateNames)) {
+          if (msgLower.includes(name)) {
+            searchParams.state = code;
+            break;
+          }
+        }
+      }
 
-Return ONLY a JSON object with these fields: {state, zip, category, keywords, needsMoreInfo, followUpQuestion}
+      // Extract ZIP code
+      const zipMatch = message.match(/\b(\d{5})\b/);
+      if (zipMatch) {
+        searchParams.zip = zipMatch[1];
+      }
 
-User message: "${message}"`;
+      // Extract category
+      const categoryKeywords = {
+        'housing': ['housing', 'rent', 'apartment', 'homeless', 'shelter', 'eviction'],
+        'food': ['food', 'meal', 'hungry', 'pantry', 'grocery', 'groceries'],
+        'legal': ['legal', 'lawyer', 'attorney', 'court', 'law'],
+        'mental_health': ['mental', 'therapy', 'counseling', 'depression', 'anxiety', 'ptsd', 'therapist'],
+        'jobs': ['job', 'employment', 'work', 'career', 'hire', 'hiring'],
+        'education': ['education', 'school', 'college', 'tuition', 'class'],
+        'grants': ['grant', 'money', 'financial', 'emergency fund'],
+        'utilities': ['utility', 'electric', 'gas', 'water', 'bill'],
+        'transportation': ['transport', 'ride', 'car', 'bus', 'travel']
+      };
 
-      const aiResponse = await openaiClient.chat.completions.create({
-        model: 'gpt-4o-mini',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: message }
-        ],
-        temperature: 0.3
-      });
+      for (const [category, keywords] of Object.entries(categoryKeywords)) {
+        if (keywords.some(keyword => msgLower.includes(keyword))) {
+          searchParams.category = category;
+          break;
+        }
+      }
 
-      let searchParams;
-      try {
-        const aiContent = aiResponse.choices[0].message.content.trim();
-        // Extract JSON from response (in case AI adds explanation)
-        const jsonMatch = aiContent.match(/\{[\s\S]*\}/);
-        searchParams = JSON.parse(jsonMatch ? jsonMatch[0] : aiContent);
-      } catch (e) {
-        searchParams = { keywords: message, needsMoreInfo: true };
+      // Extract general keywords
+      const importantWords = message.split(/\s+/).filter(word => 
+        word.length > 3 && 
+        !['need', 'help', 'find', 'looking', 'want', 'have', 'that', 'this', 'with', 'from'].includes(word.toLowerCase())
+      );
+      if (importantWords.length > 0) {
+        searchParams.keywords = importantWords.join(' ');
       }
 
       // If we need more info, ask follow-up
