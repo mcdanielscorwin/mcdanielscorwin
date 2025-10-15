@@ -243,6 +243,42 @@ export async function GET(request) {
     }
   }
 
+  // GET /api/add-northeast - Add Northeast US resources
+  if (pathname === '/api/add-northeast') {
+    try {
+      const { northeastResources } = await import('@/lib/northeast-seed-data');
+      const resourcesCollection = db.collection('resources');
+      
+      // Add IDs and timestamps to northeast resources
+      const resourcesWithIds = northeastResources.map(r => ({
+        ...r,
+        id: uuidv4(),
+        verified_by: 'system',
+        verified_at: new Date(),
+        created_at: new Date(),
+        updated_at: new Date()
+      }));
+
+      await resourcesCollection.insertMany(resourcesWithIds);
+      
+      const totalCount = await resourcesCollection.countDocuments();
+
+      return NextResponse.json({
+        success: true,
+        message: 'Northeast resources added successfully',
+        added: resourcesWithIds.length,
+        totalCount,
+        states: ['MA', 'NJ', 'CT', 'RI', 'NH', 'VT', 'ME']
+      });
+    } catch (error) {
+      console.error('Northeast add error:', error);
+      return NextResponse.json(
+        { success: false, error: 'Failed to add northeast resources' },
+        { status: 500 }
+      );
+    }
+  }
+
   // GET /api/auth/me - Get current user
   if (pathname === '/api/auth/me') {
     const user = await authenticate(request);
