@@ -56,6 +56,81 @@ export default function VeteranSupportHub() {
     }
   }, []);
 
+  // Get user location and fetch nearby resources when logged in
+  useEffect(() => {
+    if (user && currentPage === 'dashboard') {
+      getUserLocationAndResources();
+    }
+  }, [user, currentPage]);
+
+  const getUserLocationAndResources = async () => {
+    if (!navigator.geolocation) {
+      console.log('Geolocation not supported');
+      return;
+    }
+
+    setLocationLoading(true);
+    
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        setUserLocation({ latitude, longitude });
+
+        // Fetch nearby resources using reverse geocoding approximation
+        try {
+          // For now, fetch general resources - in production you'd use reverse geocoding API
+          const response = await fetch('/api/resources/search?limit=10');
+          const data = await response.json();
+          
+          if (data.success && data.data.length > 0) {
+            // Calculate distances and sort
+            const resourcesWithDistance = data.data.map(r => {
+              if (r.latitude && r.longitude) {
+                const distance = calculateDistanceClient(
+                  latitude,
+                  longitude,
+                  r.latitude,
+                  r.longitude
+                );
+                return { ...r, distance };
+              }
+              return { ...r, distance: 9999 };
+            });
+
+            // Sort by distance and take top 5
+            const nearest = resourcesWithDistance
+              .sort((a, b) => a.distance - b.distance)
+              .slice(0, 5);
+            
+            setNearbyResources(nearest);
+          }
+        } catch (error) {
+          console.error('Failed to fetch nearby resources:', error);
+        } finally {
+          setLocationLoading(false);
+        }
+      },
+      (error) => {
+        console.error('Geolocation error:', error);
+        setLocationLoading(false);
+      },
+      { timeout: 10000 }
+    );
+  };
+
+  // Calculate distance between two coordinates (Haversine formula)
+  const calculateDistanceClient = (lat1, lon1, lat2, lon2) => {
+    const R = 6371; // Earth's radius in km
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = 
+      Math.sin(dLat/2) * Math.sin(dLat/2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon/2) * Math.sin(dLon/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
+  };
+
   const fetchCurrentUser = async (token) => {
     try {
       const response = await fetch('/api/auth/me', {
