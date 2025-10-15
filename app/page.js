@@ -275,12 +275,12 @@ export default function VeteranSupportHub() {
           <div className="mt-16 text-center">
             <div className="grid grid-cols-3 gap-8 max-w-2xl mx-auto">
               <div>
-                <div className="text-4xl font-bold text-amber-500">40+</div>
+                <div className="text-4xl font-bold text-amber-500">55+</div>
                 <div className="text-slate-400 mt-2">Non-VA Resources</div>
               </div>
               <div>
-                <div className="text-4xl font-bold text-amber-500">13</div>
-                <div className="text-slate-400 mt-2">States & Growing</div>
+                <div className="text-4xl font-bold text-amber-500">20</div>
+                <div className="text-slate-400 mt-2">States Nationwide</div>
               </div>
               <div>
                 <div className="text-4xl font-bold text-amber-500">24/7</div>
