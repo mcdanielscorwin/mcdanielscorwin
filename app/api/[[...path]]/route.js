@@ -279,6 +279,42 @@ export async function GET(request) {
     }
   }
 
+  // GET /api/add-all-states - Add resources from all remaining US states
+  if (pathname === '/api/add-all-states') {
+    try {
+      const { nationwideResources } = await import('@/lib/nationwide-seed-data');
+      const resourcesCollection = db.collection('resources');
+      
+      // Add IDs and timestamps to nationwide resources
+      const resourcesWithIds = nationwideResources.map(r => ({
+        ...r,
+        id: uuidv4(),
+        verified_by: 'system',
+        verified_at: new Date(),
+        created_at: new Date(),
+        updated_at: new Date()
+      }));
+
+      await resourcesCollection.insertMany(resourcesWithIds);
+      
+      const totalCount = await resourcesCollection.countDocuments();
+
+      return NextResponse.json({
+        success: true,
+        message: 'All 50 states now covered!',
+        added: resourcesWithIds.length,
+        totalCount,
+        newStates: ['AL', 'AK', 'AR', 'CO', 'DE', 'HI', 'ID', 'IN', 'IA', 'KS', 'KY', 'LA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NM', 'NC', 'ND', 'OK', 'OR', 'SC', 'SD', 'TN', 'UT', 'WI', 'WY']
+      });
+    } catch (error) {
+      console.error('Nationwide add error:', error);
+      return NextResponse.json(
+        { success: false, error: 'Failed to add nationwide resources' },
+        { status: 500 }
+      );
+    }
+  }
+
   // GET /api/auth/me - Get current user
   if (pathname === '/api/auth/me') {
     const user = await authenticate(request);
