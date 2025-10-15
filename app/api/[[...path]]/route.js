@@ -553,12 +553,90 @@ export async function POST(request) {
           'brooklyn': 'NY', 'queens': 'NY', 'bronx': 'NY', 'manhattan': 'NY',
           // FL Cities
           'miami': 'FL', 'tampa': 'FL', 'orlando': 'FL', 'jacksonville': 'FL',
-          // Other major cities
-          'philadelphia': 'PA', 'pittsburgh': 'PA', 'chicago': 'IL', 'columbus': 'OH',
-          'cleveland': 'OH', 'atlanta': 'GA', 'seattle': 'WA', 'spokane': 'WA',
-          'phoenix': 'AZ', 'tucson': 'AZ', 'newark': 'NJ', 'jersey city': 'NJ',
-          'hartford': 'CT', 'new haven': 'CT', 'providence': 'RI', 'manchester': 'NH',
-          'concord': 'NH', 'burlington': 'VT', 'portland': 'ME', 'bangor': 'ME'
+          // PA Cities
+          'philadelphia': 'PA', 'pittsburgh': 'PA',
+          // IL Cities
+          'chicago': 'IL',
+          // OH Cities
+          'columbus': 'OH', 'cleveland': 'OH',
+          // GA Cities
+          'atlanta': 'GA',
+          // WA Cities
+          'seattle': 'WA', 'spokane': 'WA',
+          // AZ Cities
+          'phoenix': 'AZ', 'tucson': 'AZ',
+          // NJ Cities
+          'newark': 'NJ', 'jersey city': 'NJ',
+          // CT Cities
+          'hartford': 'CT', 'new haven': 'CT',
+          // RI Cities
+          'providence': 'RI',
+          // NH Cities
+          'manchester': 'NH', 'concord': 'NH',
+          // VT Cities
+          'burlington': 'VT',
+          // ME Cities
+          'portland': 'ME', 'bangor': 'ME',
+          // AL Cities
+          'birmingham': 'AL', 'mobile': 'AL',
+          // AK Cities
+          'anchorage': 'AK', 'fairbanks': 'AK',
+          // AR Cities
+          'little rock': 'AR',
+          // CO Cities
+          'denver': 'CO', 'colorado springs': 'CO',
+          // DE Cities
+          'wilmington': 'DE',
+          // HI Cities
+          'honolulu': 'HI',
+          // ID Cities
+          'boise': 'ID',
+          // IN Cities
+          'indianapolis': 'IN', 'fort wayne': 'IN',
+          // IA Cities
+          'des moines': 'IA',
+          // KS Cities
+          'wichita': 'KS',
+          // KY Cities
+          'louisville': 'KY',
+          // LA Cities
+          'new orleans': 'LA', 'baton rouge': 'LA',
+          // MI Cities
+          'detroit': 'MI', 'grand rapids': 'MI',
+          // MN Cities
+          'minneapolis': 'MN', 'st. paul': 'MN', 'st paul': 'MN',
+          // MS Cities
+          'jackson': 'MS',
+          // MO Cities
+          'kansas city': 'MO', 'st. louis': 'MO', 'st louis': 'MO',
+          // MT Cities
+          'billings': 'MT',
+          // NE Cities
+          'omaha': 'NE',
+          // NV Cities
+          'las vegas': 'NV', 'reno': 'NV',
+          // NM Cities
+          'albuquerque': 'NM',
+          // NC Cities
+          'charlotte': 'NC', 'raleigh': 'NC',
+          // ND Cities
+          'fargo': 'ND',
+          // OK Cities
+          'oklahoma city': 'OK', 'tulsa': 'OK',
+          // OR Cities
+          'portland': 'OR', 'eugene': 'OR',
+          // SC Cities
+          'columbia': 'SC',
+          // SD Cities
+          'sioux falls': 'SD',
+          // TN Cities
+          'nashville': 'TN', 'memphis': 'TN',
+          // UT Cities
+          'salt lake city': 'UT',
+          // WI Cities
+          'milwaukee': 'WI', 'madison': 'WI',
+          // WY Cities
+          'cheyenne': 'WY'
         };
         for (const [name, code] of Object.entries(locationToState)) {
           if (msgLower.includes(name)) {
