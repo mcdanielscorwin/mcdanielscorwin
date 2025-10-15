@@ -143,6 +143,36 @@ export default function VeteranSupportHub() {
     return R * c;
   };
 
+  const handleBuddyVolunteerSubmit = async (e) => {
+    e.preventDefault();
+    setBuddyFormLoading(true);
+
+    try {
+      const token = localStorage.getItem('vsh_token');
+      const response = await fetch('/api/buddy/volunteer', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(buddyForm)
+      });
+      const data = await response.json();
+
+      if (data.success) {
+        alert('✅ Thank you for volunteering! Your application has been submitted. We\'ll match you with a veteran soon.');
+        setShowBuddyForm(false);
+        setBuddyForm({ mos: '', howCanHelp: '', whyVolunteer: '', availability: '' });
+      } else {
+        alert('Error: ' + data.error);
+      }
+    } catch (err) {
+      alert('Failed to submit application');
+    } finally {
+      setBuddyFormLoading(false);
+    }
+  };
+
   const fetchCurrentUser = async (token) => {
     try {
       const response = await fetch('/api/auth/me', {
