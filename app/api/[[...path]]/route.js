@@ -707,11 +707,16 @@ export async function POST(request) {
         });
       }
 
-      // Search database - prioritize state over ZIP for broader results
+      // Search database - prioritize city if mentioned, then state
       let query = { is_va_affiliated: false };
       
       if (searchParams.state) {
         query.state = searchParams.state.toUpperCase();
+      }
+      
+      // If city is specified, filter by that specific city
+      if (searchParams.city) {
+        query.city = { $regex: searchParams.city, $options: 'i' };
       }
       
       // Note: ZIP filter is intentionally not used in chat to get broader results
@@ -719,11 +724,6 @@ export async function POST(request) {
       
       if (searchParams.category && searchParams.category !== 'all') {
         query.category = searchParams.category;
-      }
-      
-      // If keywords contain a city name, prioritize exact city match
-      if (searchParams.keywords) {
-        query.city = { $regex: searchParams.keywords, $options: 'i' };
       }
 
       const resources = await db.collection('resources')
