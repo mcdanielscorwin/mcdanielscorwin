@@ -488,15 +488,49 @@ export async function POST(request) {
       if (stateMatch) {
         searchParams.state = stateMatch[1];
       } else {
-        // Check for state names
-        const stateNames = {
-          'west virginia': 'WV', 'maryland': 'MD', 'virginia': 'VA',
-          'baltimore': 'MD', 'morgantown': 'WV', 'charleston': 'WV',
-          'richmond': 'VA', 'alexandria': 'VA', 'annapolis': 'MD'
+        // Check for state names and major cities
+        const locationToState = {
+          // States
+          'west virginia': 'WV', 'maryland': 'MD', 'virginia': 'VA', 'massachusetts': 'MA',
+          'california': 'CA', 'texas': 'TX', 'florida': 'FL', 'new york': 'NY',
+          'pennsylvania': 'PA', 'illinois': 'IL', 'ohio': 'OH', 'georgia': 'GA',
+          'washington': 'WA', 'arizona': 'AZ', 'new jersey': 'NJ', 'connecticut': 'CT',
+          'rhode island': 'RI', 'new hampshire': 'NH', 'vermont': 'VT', 'maine': 'ME',
+          // MD Cities
+          'baltimore': 'MD', 'annapolis': 'MD', 'rockville': 'MD', 'bethesda': 'MD',
+          'frederick': 'MD', 'hagerstown': 'MD',
+          // VA Cities
+          'richmond': 'VA', 'alexandria': 'VA', 'arlington': 'VA', 'norfolk': 'VA',
+          'virginia beach': 'VA', 'charlottesville': 'VA', 'roanoke': 'VA', 'fairfax': 'VA',
+          // WV Cities
+          'charleston': 'WV', 'morgantown': 'WV', 'huntington': 'WV', 'parkersburg': 'WV',
+          'wheeling': 'WV',
+          // MA Cities
+          'boston': 'MA', 'cambridge': 'MA', 'worcester': 'MA', 'springfield': 'MA',
+          // CA Cities
+          'los angeles': 'CA', 'san francisco': 'CA', 'san diego': 'CA', 'oakland': 'CA',
+          'sacramento': 'CA',
+          // TX Cities
+          'houston': 'TX', 'dallas': 'TX', 'austin': 'TX', 'san antonio': 'TX',
+          // NY Cities
+          'new york city': 'NY', 'buffalo': 'NY', 'rochester': 'NY', 'albany': 'NY',
+          'brooklyn': 'NY', 'queens': 'NY', 'bronx': 'NY', 'manhattan': 'NY',
+          // FL Cities
+          'miami': 'FL', 'tampa': 'FL', 'orlando': 'FL', 'jacksonville': 'FL',
+          // Other major cities
+          'philadelphia': 'PA', 'pittsburgh': 'PA', 'chicago': 'IL', 'columbus': 'OH',
+          'cleveland': 'OH', 'atlanta': 'GA', 'seattle': 'WA', 'spokane': 'WA',
+          'phoenix': 'AZ', 'tucson': 'AZ', 'newark': 'NJ', 'jersey city': 'NJ',
+          'hartford': 'CT', 'new haven': 'CT', 'providence': 'RI', 'manchester': 'NH',
+          'concord': 'NH', 'burlington': 'VT', 'portland': 'ME', 'bangor': 'ME'
         };
-        for (const [name, code] of Object.entries(stateNames)) {
+        for (const [name, code] of Object.entries(locationToState)) {
           if (msgLower.includes(name)) {
             searchParams.state = code;
+            // Also extract the city name for keyword search
+            if (name !== code.toLowerCase() && !name.includes('virginia') && !name.includes('york') && !name.includes('jersey') && !name.includes('hampshire') && !name.includes('island')) {
+              searchParams.keywords = name;
+            }
             break;
           }
         }
