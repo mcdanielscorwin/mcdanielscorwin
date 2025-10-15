@@ -533,6 +533,68 @@ export default function VeteranSupportHub() {
 
       {/* Main Content */}
       <div className="container mx-auto px-4 py-8">
+        {/* Near You Section */}
+        {nearbyResources.length > 0 && (
+          <Card className="bg-gradient-to-r from-amber-900 to-amber-800 border-amber-600 mb-6">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <MapPin className="h-6 w-6 text-amber-300" />
+                  <div>
+                    <CardTitle className="text-white">Resources Near You</CardTitle>
+                    <CardDescription className="text-amber-100">Closest veteran support in your area</CardDescription>
+                  </div>
+                </div>
+                {locationLoading && <div className="text-amber-200 text-sm">Finding your location...</div>}
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {nearbyResources.map((resource) => (
+                  <Card key={resource.id} className="bg-slate-900 border-amber-700">
+                    <CardContent className="pt-4">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex-1">
+                          <h4 className="text-white font-semibold text-sm mb-1">{resource.name}</h4>
+                          <Badge className="bg-amber-600 text-xs mb-2">{resource.category.replace('_', ' ')}</Badge>
+                          <p className="text-slate-400 text-xs mb-2">
+                            {resource.city}, {resource.state} • {resource.distance.toFixed(1)} km away
+                          </p>
+                        </div>
+                      </div>
+                      {resource.phone && (
+                        <a
+                          href={`tel:${resource.phone}`}
+                          className="flex items-center justify-center gap-2 w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                        >
+                          <Phone className="h-4 w-4" />
+                          Call Now: {resource.phone}
+                        </a>
+                      )}
+                      {resource.website && (
+                        <a
+                          href={resource.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-center gap-2 w-full bg-slate-700 hover:bg-slate-600 text-white py-2 px-4 rounded-lg mt-2 text-sm"
+                        >
+                          <Globe className="h-3 w-3" />
+                          Visit Website
+                        </a>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              <div className="mt-4 text-center">
+                <p className="text-amber-200 text-sm">
+                  📍 These resources are closest to your current location. Scroll down to search by category or use AI Navigator.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <Tabs defaultValue="finder" className="w-full">
           <TabsList className="grid w-full grid-cols-3 bg-slate-800">
             <TabsTrigger value="finder" className="data-[state=active]:bg-amber-600">Resource Finder</TabsTrigger>
