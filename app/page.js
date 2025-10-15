@@ -43,6 +43,16 @@ export default function VeteranSupportHub() {
   const [userLocation, setUserLocation] = useState(null);
   const [locationLoading, setLocationLoading] = useState(false);
 
+  // Buddy volunteer form
+  const [showBuddyForm, setShowBuddyForm] = useState(false);
+  const [buddyForm, setBuddyForm] = useState({
+    mos: '',
+    howCanHelp: '',
+    whyVolunteer: '',
+    availability: ''
+  });
+  const [buddyFormLoading, setBuddyFormLoading] = useState(false);
+
   // Chat state
   const [messages, setMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
