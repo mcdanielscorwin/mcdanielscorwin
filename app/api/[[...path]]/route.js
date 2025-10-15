@@ -641,9 +641,15 @@ export async function POST(request) {
         for (const [name, code] of Object.entries(locationToState)) {
           if (msgLower.includes(name)) {
             searchParams.state = code;
-            // Also extract the city name for keyword search
-            if (name !== code.toLowerCase() && !name.includes('virginia') && !name.includes('york') && !name.includes('jersey') && !name.includes('hampshire') && !name.includes('island')) {
-              searchParams.keywords = name;
+            // Also extract the city name for keyword search (only if it's a city, not a state)
+            const isState = ['west virginia', 'maryland', 'virginia', 'massachusetts', 'california', 'texas', 'florida', 'new york',
+                            'pennsylvania', 'illinois', 'ohio', 'georgia', 'washington', 'arizona', 'new jersey', 'connecticut',
+                            'rhode island', 'new hampshire', 'vermont', 'maine', 'alabama', 'alaska', 'arkansas', 'colorado',
+                            'delaware', 'hawaii', 'idaho', 'indiana', 'iowa', 'kansas', 'kentucky', 'louisiana', 'michigan',
+                            'minnesota', 'mississippi', 'missouri', 'montana', 'nebraska', 'nevada', 'new mexico', 'north carolina',
+                            'north dakota', 'oklahoma', 'oregon', 'south carolina', 'south dakota', 'tennessee', 'utah', 'wisconsin', 'wyoming'].includes(name);
+            if (!isState) {
+              searchParams.city = name; // Store city separately
             }
             break;
           }
