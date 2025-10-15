@@ -1022,9 +1022,107 @@ export default function VeteranSupportHub() {
                         <div>✓ Training provided</div>
                         <div>✓ Ongoing support</div>
                       </div>
-                      <Button className="w-full bg-amber-600 hover:bg-amber-700">
-                        Sign Up to Be a Buddy
-                      </Button>
+                      
+                      <Dialog open={showBuddyForm} onOpenChange={setShowBuddyForm}>
+                        <DialogTrigger asChild>
+                          <Button className="w-full bg-amber-600 hover:bg-amber-700">
+                            Sign Up to Be a Buddy
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="bg-slate-800 border-slate-700 max-w-2xl max-h-[90vh] overflow-y-auto">
+                          <DialogHeader>
+                            <DialogTitle className="text-white text-2xl">Buddy Volunteer Application</DialogTitle>
+                            <DialogDescription className="text-slate-400">
+                              Thank you for volunteering to support a fellow veteran. Please share your background and how you can help.
+                            </DialogDescription>
+                          </DialogHeader>
+                          
+                          <form onSubmit={handleBuddyVolunteerSubmit} className="space-y-6 mt-4">
+                            <div>
+                              <Label htmlFor="mos" className="text-slate-300 text-lg font-semibold">Military MOS / Job Specialty</Label>
+                              <Input
+                                id="mos"
+                                placeholder="e.g., 11B Infantry, 68W Combat Medic, 0311 Rifleman"
+                                value={buddyForm.mos}
+                                onChange={(e) => setBuddyForm({ ...buddyForm, mos: e.target.value })}
+                                className="bg-slate-700 border-slate-600 text-white mt-2"
+                                required
+                              />
+                              <p className="text-slate-500 text-sm mt-1">Your Military Occupational Specialty or job role during service</p>
+                            </div>
+
+                            <div>
+                              <Label htmlFor="availability" className="text-slate-300 text-lg font-semibold">Availability</Label>
+                              <Select value={buddyForm.availability} onValueChange={(val) => setBuddyForm({ ...buddyForm, availability: val })} required>
+                                <SelectTrigger className="bg-slate-700 border-slate-600 text-white mt-2">
+                                  <SelectValue placeholder="Select your availability" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="weekday_mornings">Weekday Mornings</SelectItem>
+                                  <SelectItem value="weekday_afternoons">Weekday Afternoons</SelectItem>
+                                  <SelectItem value="weekday_evenings">Weekday Evenings</SelectItem>
+                                  <SelectItem value="weekends">Weekends</SelectItem>
+                                  <SelectItem value="flexible">Flexible / Any Time</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+
+                            <div>
+                              <Label htmlFor="howCanHelp" className="text-slate-300 text-lg font-semibold">How Can You Help?</Label>
+                              <Textarea
+                                id="howCanHelp"
+                                placeholder="Describe the specific ways you can support a fellow veteran (e.g., career advice, mental health support, navigating VA benefits, transition to civilian life, job search help, housing assistance, etc.)"
+                                value={buddyForm.howCanHelp}
+                                onChange={(e) => setBuddyForm({ ...buddyForm, howCanHelp: e.target.value })}
+                                className="bg-slate-700 border-slate-600 text-white mt-2 min-h-32"
+                                required
+                              />
+                              <p className="text-slate-500 text-sm mt-1">Be specific about your skills, experience, and areas of expertise</p>
+                            </div>
+
+                            <div>
+                              <Label htmlFor="whyVolunteer" className="text-slate-300 text-lg font-semibold">Why Do You Want to Volunteer?</Label>
+                              <Textarea
+                                id="whyVolunteer"
+                                placeholder="Share your motivation for becoming a buddy volunteer. What drives you to help fellow veterans?"
+                                value={buddyForm.whyVolunteer}
+                                onChange={(e) => setBuddyForm({ ...buddyForm, whyVolunteer: e.target.value })}
+                                className="bg-slate-700 border-slate-600 text-white mt-2 min-h-32"
+                                required
+                              />
+                              <p className="text-slate-500 text-sm mt-1">Your story helps us make better matches</p>
+                            </div>
+
+                            <div className="bg-amber-900 border border-amber-700 rounded-lg p-4">
+                              <h4 className="text-amber-300 font-semibold mb-2">Commitment</h4>
+                              <ul className="text-amber-100 text-sm space-y-1">
+                                <li>• 15-30 minutes per week for check-ins</li>
+                                <li>• Complete brief training (provided free)</li>
+                                <li>• Maintain confidentiality</li>
+                                <li>• Report any crisis situations to support team</li>
+                              </ul>
+                            </div>
+
+                            <div className="flex gap-3">
+                              <Button 
+                                type="submit" 
+                                disabled={buddyFormLoading}
+                                className="flex-1 bg-amber-600 hover:bg-amber-700 text-lg py-6"
+                              >
+                                {buddyFormLoading ? 'Submitting...' : 'Submit Application'}
+                              </Button>
+                              <Button 
+                                type="button"
+                                variant="outline"
+                                onClick={() => setShowBuddyForm(false)}
+                                className="border-slate-600 text-slate-300"
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          </form>
+                        </DialogContent>
+                      </Dialog>
                     </div>
                     
                     <div className="bg-slate-900 p-4 rounded-lg">
