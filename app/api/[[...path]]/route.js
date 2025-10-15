@@ -846,6 +846,58 @@ export async function POST(request) {
     }
   }
 
+  // POST /api/buddy/volunteer - Submit buddy volunteer application
+  if (pathname === '/api/buddy/volunteer') {
+    const user = await authenticate(request);
+    
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: 'Not authenticated' },
+        { status: 401 }
+      );
+    }
+
+    try {
+      const body = await request.json();
+      const { mos, howCanHelp, whyVolunteer, availability } = body;
+
+      if (!mos || !howCanHelp || !whyVolunteer || !availability) {
+        return NextResponse.json(
+          { success: false, error: 'All fields are required' },
+          { status: 400 }
+        );
+      }
+
+      const buddyApplication = {
+        id: uuidv4(),
+        user_id: user.userId,
+        user_email: user.email,
+        mos,
+        how_can_help: howCanHelp,
+        why_volunteer: whyVolunteer,
+        availability,
+        status: 'pending', // pending, approved, matched
+        matched_with: null,
+        created_at: new Date(),
+        updated_at: new Date()
+      };
+
+      await db.collection('buddy_volunteers').insertOne(buddyApplication);
+
+      return NextResponse.json({
+        success: true,
+        message: 'Buddy volunteer application submitted successfully',
+        data: buddyApplication
+      });
+    } catch (error) {
+      console.error('Buddy volunteer error:', error);
+      return NextResponse.json(
+        { success: false, error: 'Failed to submit application' },
+        { status: 500 }
+      );
+    }
+  }
+
   return NextResponse.json(
     { error: 'Not found' },
     { status: 404 }
