@@ -511,6 +511,7 @@ export async function POST(request) {
       let searchParams = {
         state: null,
         zip: null,
+        city: null,
         category: null,
         keywords: null,
         needsMoreInfo: false,
