@@ -38,6 +38,11 @@ export default function VeteranSupportHub() {
   const [crisisResources, setCrisisResources] = useState([]);
   const [crisisSearchLoading, setCrisisSearchLoading] = useState(false);
 
+  // Location-based resources
+  const [nearbyResources, setNearbyResources] = useState([]);
+  const [userLocation, setUserLocation] = useState(null);
+  const [locationLoading, setLocationLoading] = useState(false);
+
   // Chat state
   const [messages, setMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
