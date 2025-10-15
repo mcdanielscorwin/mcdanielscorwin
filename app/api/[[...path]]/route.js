@@ -714,15 +714,9 @@ export async function POST(request) {
         query.category = searchParams.category;
       }
       
-      // Keywords are optional - only add if we have them and no category
-      // If we have category, that's enough for a good search
-      if (searchParams.keywords && !searchParams.category) {
-        query.$or = [
-          { name: { $regex: searchParams.keywords, $options: 'i' } },
-          { description: { $regex: searchParams.keywords, $options: 'i' } },
-          { tags: { $regex: searchParams.keywords, $options: 'i' } },
-          { eligibility: { $regex: searchParams.keywords, $options: 'i' } }
-        ];
+      // If keywords contain a city name, prioritize exact city match
+      if (searchParams.keywords) {
+        query.city = { $regex: searchParams.keywords, $options: 'i' };
       }
 
       const resources = await db.collection('resources')
